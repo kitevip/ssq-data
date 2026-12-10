@@ -24,7 +24,6 @@ def fetch_url(url):
     return r.json()
 
 def parse_ssq(raw):
-    # raw 是单条对象，number 格式：红球|蓝球，例如 01|03|05|15|21|22|08
     num_str = raw["number"]
     parts = list(map(int, num_str.split("|")))
     red = parts[:6]
@@ -60,21 +59,28 @@ def get_pl5():
     item = parse_pl5(d)
     return [item]
 
-def merge_save(name, new_data):
+def migrate_and_merge(name, new_data):
     fname = f"{name}.json"
     try:
         with open(fname, "r", encoding="utf-8") as f:
             old = json.load(f)
     except Exception:
         old = []
-    exists = set(i["period"] for i in old)
+
+    # 迁移：把 qihao 转为 period，如果没有period就复制qihao
+    for row in old:
+        if "qihao" in row and "period" not in row:
+            row["period"] = row["qihao"]
+
+    exists = set(i["period"] for i in old if "period" in i)
     add_list = [x for x in new_data if x["period"] not in exists]
     all_data = old + add_list
     all_data.sort(key=lambda x: int(x["period"]))
+
     with open(fname, "w", encoding="utf-8") as f:
         json.dump(all_data, f, ensure_ascii=False, indent=2)
-    print(f"{fname} 保存完成，新增 {len(add_list)} 期，合计 {len(all_data)} 期")
+    print(f"{fname} 迁移+保存完成，新增 {len(add_list)} 期，合计 {len(all_data)} 期")
 
 if __name__ == "__main__":
-    merge_save("ssq", get_ssq())
-    merge_save("pl5", get_pl5())
+    migrate_and_merge("ssq", get_ssq())
+    migrate_and_merge("pl5", get_pl5())
