@@ -9,7 +9,6 @@ MY_KEY = os.getenv("APIHZ_KEY")
 if not MY_ID or not MY_KEY:
     raise Exception("缺少环境变量：APIHZ_ID / APIHZ_KEY，请检查仓库Secrets配置")
 
-# ✅ 修正后的接口盒子彩票地址
 URL_SSQ = f"https://cn.apihz.cn/api/caipiao/shuangseqiu.php?id={MY_ID}&key={MY_KEY}"
 URL_PL5 = f"https://cn.apihz.cn/api/caipiao/pailie5.php?id={MY_ID}&key={MY_KEY}"
 
@@ -24,42 +23,42 @@ def fetch_url(url):
     r.raise_for_status()
     return r.json()
 
-def parse_apihz_ssq(raw):
-    out = []
-    for item in raw.get("data", []):
-        red = list(map(int, item["red"].split(",")))
-        blue = int(item["blue"])
-        out.append({
-            "period": item["qihao"],
-            "date": item["date"],
-            "code": red + [blue]
-        })
-    return out
+def parse_ssq(raw):
+    # raw 是单条对象，number 格式：红球|蓝球，例如 01|03|05|15|21|22|08
+    num_str = raw["number"]
+    parts = list(map(int, num_str.split("|")))
+    red = parts[:6]
+    blue = parts[6]
+    return {
+        "period": raw["qihao"],
+        "date": raw["time"],
+        "code": red + [blue]
+    }
 
-def parse_apihz_pl5(raw):
-    out = []
-    for item in raw.get("data", []):
-        nums = list(map(int, item["number"].split(",")))
-        out.append({
-            "period": item["qihao"],
-            "date": item["date"],
-            "code": nums
-        })
-    return out
+def parse_pl5(raw):
+    num_str = raw["number"]
+    nums = list(map(int, num_str.split("|")))
+    return {
+        "period": raw["qihao"],
+        "date": raw["time"],
+        "code": nums
+    }
 
 def get_ssq():
     print("【双色球】请求接口盒子...")
     d = fetch_url(URL_SSQ)
-    if d.get("code") != 200 or not d.get("data"):
+    if d.get("code") != 200:
         raise Exception(f"接口盒子返回异常：{d}")
-    return parse_apihz_ssq(d)
+    item = parse_ssq(d)
+    return [item]
 
 def get_pl5():
     print("【排列5】请求接口盒子...")
     d = fetch_url(URL_PL5)
-    if d.get("code") != 200 or not d.get("data"):
+    if d.get("code") != 200:
         raise Exception(f"接口盒子返回异常：{d}")
-    return parse_apihz_pl5(d)
+    item = parse_pl5(d)
+    return [item]
 
 def merge_save(name, new_data):
     fname = f"{name}.json"
