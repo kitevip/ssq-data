@@ -22,12 +22,15 @@ def fetch_url(url):
     return r.json()
 
 def parse_ssq(raw):
-    # 适配你原来格式 issue / reds / blue
+    # number 格式：红球1|红球2|红球3|红球4|红球5|红球6|蓝球
+    num_list = raw["number"].split("|")
+    reds_str = " ".join(num_list[:6])
+    blue_str = num_list[6]
     return {
         "issue": raw["qihao"],
         "date": raw["time"],
-        "reds": raw["number"],
-        "blue": raw["blue"]
+        "reds": reds_str,
+        "blue": blue_str
     }
 
 def parse_pl5(raw):
@@ -46,7 +49,6 @@ def merge_safe(name, new_data):
     except Exception:
         old = []
 
-    # 收集已存在期号，防止重复追加
     exist_set = set()
     for r in old:
         if isinstance(r, dict) and "issue" in r:
@@ -55,7 +57,6 @@ def merge_safe(name, new_data):
     add = [x for x in new_data if x["issue"] not in exist_set]
     all_data = old + add
 
-    # 按期号排序
     def sort_key(x):
         if not isinstance(x, dict) or "issue" not in x:
             return 0
