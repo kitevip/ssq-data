@@ -67,15 +67,30 @@ def migrate_and_merge(name, new_data):
     except Exception:
         old = []
 
-    # 迁移：把 qihao 转为 period，如果没有period就复制qihao
+    valid_old = []
     for row in old:
+        if not isinstance(row, dict):
+            continue
+        # 迁移：有qihao、没有period就补上period
         if "qihao" in row and "period" not in row:
             row["period"] = row["qihao"]
+        if "period" in row:
+            valid_old.append(row)
+        else:
+            print(f"跳过异常行，无期号字段：{row}")
 
-    exists = set(i["period"] for i in old if "period" in i)
+    exists = set(i["period"] for i in valid_old)
     add_list = [x for x in new_data if x["period"] not in exists]
-    all_data = old + add_list
-    all_data.sort(key=lambda x: int(x["period"]))
+    all_data = valid_old + add_list
+
+    # sort加兜底
+    def sort_key(x):
+        p = x.get("period", "0")
+        try:
+            return int(p)
+        except:
+            return 0
+    all_data.sort(key=sort_key)
 
     with open(fname, "w", encoding="utf-8") as f:
         json.dump(all_data, f, ensure_ascii=False, indent=2)
