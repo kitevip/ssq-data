@@ -1,0 +1,40 @@
+name: 自动抓取双色球&排列5开奖
+on:
+  schedule:
+    # UTC时间！北京时间 = UTC+8
+    # 双色球开奖：周二/四/日 21:15（北京时间） → UTC 13:15
+    # 排列5每天21:25开奖 → UTC 13:25
+    # cron 格式：分 时 日 月 星期
+    - cron: "15 13 * * 2,4,0"   # 周二、周四、周日 UTC13:15 = 21:15 抓双色球
+    - cron: "25 13 * * *"       # 每天 UTC13:25 = 21:25 抓排列5
+  workflow_dispatch:  # ✅ 可以手动点按钮测试
+
+permissions:
+  contents: write  # 允许脚本修改仓库文件
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 安装Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖requests
+        run: pip install requests
+
+      - name: 执行抓取脚本
+        run: python fetch_lottery.py
+
+      - name: 提交更新后的json
+        run: |
+          git config --global user.name "lottery-bot"
+          git config --global user.email "bot@github.com"
+          git add ssq.json pl5.json
+          git diff --cached --quiet && exit 0
+          git commit -m "auto: 更新开奖数据 $(date +%Y-%m-%d)"
+          git push
