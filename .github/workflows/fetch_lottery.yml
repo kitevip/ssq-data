@@ -3,8 +3,9 @@ permissions:
   contents: write
 on:
   schedule:
-    - cron: '40 13 * * *' # UTC 13:40 = 北京时间 21:40
-  workflow_dispatch:     # 支持手动点击运行
+    - cron: '40 13 * * *' # UTC 13:40 = 北京时间 21:40 主抓取
+    - cron: '40 14 * * *' # UTC 14:40 = 北京时间 22:40 兜底抓取
+  workflow_dispatch: # 支持手动点击运行
 
 jobs:
   sync:
@@ -27,5 +28,5 @@ jobs:
           git config --global user.name "lottery-bot"
           git config --global user.email "bot@example.com"
           git add ssq.json pl5.json
-          git commit -m "auto sync $(date +'%Y-%m-%d %H:%M:%S')" || echo "✅ 无新开奖数据，无需提交"
+          git commit -m "自动更新开奖数据 $(date '+%Y-%m-%d %H:%M:%S')" || echo "无新数据，跳过提交"
           git push
